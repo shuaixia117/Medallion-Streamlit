@@ -21,11 +21,17 @@
   <img src="https://img.shields.io/badge/charts-7-orange?style=flat-square" alt="charts">
 </p>
 
-**[Key findings](#key-findings)** · **[Architecture](#architecture)** · **[Data quality](#data-quality)** · **[Dashboard](#dashboard)** · **[Quick start](#quick-start)** · **[ARCHITECTURE.md](ARCHITECTURE.md)**
+<p>
+  <a href="https://medallion-retail-dashboard.streamlit.app/"><img src="https://img.shields.io/badge/%E2%96%B6%20Live%20Demo-Open%20the%20dashboard-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Demo"></a>
+</p>
+
+**[🚀 Live demo](https://medallion-retail-dashboard.streamlit.app/)** · **[Key findings](#key-findings)** · **[Architecture](#architecture)** · **[Data quality](#data-quality)** · **[Dashboard](#dashboard)** · **[Quick start](#quick-start)** · **[ARCHITECTURE.md](ARCHITECTURE.md)**
 
 <br>
 
-<img src="results/dashboard/overview.png" alt="Retail Demand Intelligence dashboard" width="100%">
+<a href="https://medallion-retail-dashboard.streamlit.app/"><img src="results/dashboard/overview.png" alt="Retail Demand Intelligence dashboard" width="100%"></a>
+
+<sub>👆 Click the screenshot to open the live dashboard</sub>
 
 </div>
 
@@ -236,6 +242,8 @@ represents local shopping time. Any other time zone would shift `invoice_hour` a
 
 ## 🖥️ Dashboard
 
+**▶ Try it live: [medallion-retail-dashboard.streamlit.app](https://medallion-retail-dashboard.streamlit.app/)**
+
 The app reads only the pre-exported CSVs in `app/data/`, with **no live warehouse connection** and **no
 secrets**. Sidebar filters are applied *before* aggregation, so one click re-aggregates every chart that
 depends on it.
@@ -329,7 +337,8 @@ re-ingesting, so a re-run never duplicates rows. Silver and Gold always overwrit
 <br>
 
 Streamlit Community Cloud → **Create app** → this repository, branch `main`, main file `app/app.py`.
-The app needs no secrets.
+The app needs no secrets. Every push to `main` redeploys it. The live instance is at
+<https://medallion-retail-dashboard.streamlit.app/>; the same URL is in [`app_url.txt`](app_url.txt).
 
 </details>
 
@@ -354,6 +363,7 @@ The app needs no secrets.
 │   ├── queries/                   query_results.md + Q1–Q9 screenshots
 │   └── dashboard/                 chart screenshots
 ├── 📐 ARCHITECTURE.md             design decisions and expected numbers
+├── 🔗 app_url.txt                 URL of the deployed dashboard
 └── 📘 README.md
 ```
 
