@@ -327,10 +327,12 @@ with q8:
     st.subheader("SKUs at reorder point")
     t = reorder[reorder["Category"].isin(categories)].sort_values("net_sold")
     st.dataframe(t, hide_index=True, width="stretch", height=420)
-    top_cat = t["Category"].value_counts()
+    counts = t["Category"].value_counts()
+    leaders = counts[counts == counts.max()].index.tolist() if len(t) else []  # name every category tied for first
     st.caption("💡 **Interpretation:** the 20 slowest-selling SKUs (2024–2025, all channels) that sit at or below "
                "their reorder point (StockOnHand ≤ ReorderPoint) — candidates to review before reordering"
-               + (f"; {top_cat.index[0]} contributes the most ({top_cat.iloc[0]} of {len(t)})" if len(t) else "")
+               + (f"; {' and '.join(leaders)} contribute{'s' if len(leaders) == 1 else ''} the most "
+                  f"({counts.max()} of {len(t)}{' each' if len(leaders) > 1 else ''})" if leaders else "")
                + ". SKUs with an unknown reorder point are excluded, not assumed safe. "
                "Follows the Category filter only.")
     st.caption("Source: retail_gold.retail_analytics (Q8)")
