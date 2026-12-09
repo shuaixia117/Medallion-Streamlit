@@ -1,2 +1,6 @@
 pyspark==4.0.1
 delta-spark==4.0.0
+# local/make_sample_data.py
+numpy
+pandas
+pyarrow
