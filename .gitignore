@@ -14,6 +14,8 @@ final_project_retail/
 # Local Spark runtime artifacts (local/run_pipeline.py)
 local/_warehouse/
 local/_metastore/
+local/_sample_data/
+local/_sample_exports/
 metastore_db/
 derby.log
 spark-warehouse/

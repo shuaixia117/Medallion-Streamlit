@@ -7,7 +7,8 @@ that, so before executing each notebook this runner rewrites it in memory (the f
 changed):
 
   * /Volumes/workspace/retail/raw/final_project_retail  ->  --src
-  * /Volumes/workspace/retail/raw/app_exports           ->  --export  (default: app/data)
+  * /Volumes/workspace/retail/raw/app_exports           ->  --export  (default: app/data, or
+                                                            local/_sample_exports for sample data)
   * workspace.retail_<layer>                            ->  retail_<layer>  (local default catalog)
   * `# MAGIC %sql` cells                                ->  display(spark.sql(...)), `USE CATALOG` skipped
   * `# MAGIC %md` cells                                 ->  skipped
@@ -18,6 +19,13 @@ time zone to UTC (the Databricks default) and keeps tables in a persistent local
 Usage (from the repo root):
     python local/run_pipeline.py --src /path/to/final_project_retail          # all four notebooks
     python local/run_pipeline.py --src /path/to/final_project_retail 03 04    # only some
+
+No source data? Generate a small synthetic dataset with the same schema first:
+    python local/make_sample_data.py
+    python local/run_pipeline.py --src local/_sample_data/final_project_retail
+
+Sample folders carry a `_SAMPLE_DATA` marker; their exports default to local/_sample_exports so the
+committed dashboard data in app/data is never overwritten by synthetic numbers.
 
 Requires: pip install -r local/requirements.txt  (and Java 17+)
 """
@@ -39,6 +47,7 @@ METASTORE = ROOT / "local" / "_metastore"
 DBX_SRC = "/Volumes/workspace/retail/raw/final_project_retail"
 DBX_EXPORT = "/Volumes/workspace/retail/raw/app_exports"
 CELL_SEP = "# COMMAND ----------"
+SAMPLE_MARKER = "_SAMPLE_DATA"  # written by make_sample_data.py
 
 
 def build_spark():
@@ -101,11 +110,23 @@ def localize(source: str, src: str, export: str) -> str:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True, help="path to the unzipped final_project_retail folder")
-    ap.add_argument("--export", default=str(ROOT / "app" / "data"), help="where 04 writes the app CSVs")
+    ap.add_argument("--export", help="where 04 writes the app CSVs (default: app/data; "
+                                     "local/_sample_exports for sample data)")
     ap.add_argument("only", nargs="*", help="notebook prefixes to run, e.g. 01 02")
     args = ap.parse_args()
 
-    src, export = str(Path(args.src).resolve()), str(Path(args.export).resolve())
+    src = Path(args.src).resolve()
+    if not src.is_dir():
+        sys.exit(f"--src not found: {src}")
+    if args.export:
+        export = Path(args.export).resolve()
+    elif (src / SAMPLE_MARKER).exists():
+        export = ROOT / "local" / "_sample_exports"
+        print(f"Sample data detected: app exports go to {export.relative_to(ROOT)} (app/data is left untouched).\n"
+              f"View them with: RETAIL_APP_DATA={export.relative_to(ROOT)} streamlit run app/app.py")
+    else:
+        export = ROOT / "app" / "data"
+    src, export = str(src), str(export)
     os.chdir(ROOT / "local")  # keep derby.log etc. out of the repo root
 
     spark = build_spark()

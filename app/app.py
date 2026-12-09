@@ -10,6 +10,7 @@ Run locally:  streamlit run app/app.py
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -17,7 +18,8 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-DATA = Path(__file__).parent / "data"  # works locally and on Streamlit Community Cloud
+# app/data works locally and on Streamlit Community Cloud; RETAIL_APP_DATA points at another export folder
+DATA = Path(os.environ.get("RETAIL_APP_DATA", Path(__file__).parent / "data"))
 
 st.set_page_config(page_title="Retail Demand Intelligence", page_icon="🛒", layout="wide")
 
