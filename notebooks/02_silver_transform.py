@@ -156,8 +156,9 @@ print(f"naive join rows: {naive_rows:,}  vs  correct: {clean_txns.count():,}  "
 
 # COMMAND ----------
 
-display(spark.createDataFrame(audit,
-    ["step", "rows_before", "rows_after", "rows_affected", "action"]))
+audit_df = spark.createDataFrame(audit,
+    ["step", "rows_before", "rows_after", "rows_affected", "action"])
+display(audit_df)
 
 def write_silver(df, name):
     (df.write.format("delta")
@@ -168,6 +169,7 @@ def write_silver(df, name):
 write_silver(unified, "unified_txns")
 write_silver(products_s, "products")
 write_silver(stores_s, "stores")
+write_silver(audit_df, "quality_audit")  # 审计日志落表，便于追溯每次运行的质量决策
 
 # COMMAND ----------
 
