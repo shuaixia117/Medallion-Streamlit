@@ -3,6 +3,8 @@ from pyspark.sql import functions as F
 
 BRONZE = "workspace.retail_bronze"
 SILVER = "workspace.retail_silver"
+# InvoiceDate 以 UTC 存储、代表本地购物时间；固定会话时区，避免 year/month/hour 被平移
+spark.conf.set("spark.sql.session.timeZone", "UTC")
 spark.sql(f"CREATE SCHEMA IF NOT EXISTS {SILVER}")
 
 txn_b   = spark.table(f"{BRONZE}.transactions")

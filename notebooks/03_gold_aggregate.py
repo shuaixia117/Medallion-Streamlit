@@ -4,6 +4,8 @@ from pyspark.sql.window import Window
 
 SILVER = "workspace.retail_silver"
 GOLD   = "workspace.retail_gold"
+# InvoiceDate 以 UTC 存储、代表本地购物时间；固定会话时区，避免 year/month/hour 被平移
+spark.conf.set("spark.sql.session.timeZone", "UTC")
 spark.sql(f"CREATE SCHEMA IF NOT EXISTS {GOLD}")
 
 unified  = spark.table(f"{SILVER}.unified_txns")
