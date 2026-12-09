@@ -25,7 +25,7 @@
   <a href="https://medallion-retail-dashboard.streamlit.app/"><img src="https://img.shields.io/badge/%E2%96%B6%20Live%20Demo-Open%20the%20dashboard-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Demo"></a>
 </p>
 
-**[🚀 Live demo](https://medallion-retail-dashboard.streamlit.app/)** · **[Key findings](#key-findings)** · **[Architecture](#architecture)** · **[Data quality](#data-quality)** · **[Dashboard](#dashboard)** · **[Quick start](#quick-start)** · **[ARCHITECTURE.md](ARCHITECTURE.md)**
+**[🚀 Live demo](https://medallion-retail-dashboard.streamlit.app/)** · **[Key findings](#key-findings)** · **[Data](#data)** · **[Architecture](#architecture)** · **[Data quality](#data-quality)** · **[Dashboard](#dashboard)** · **[Quick start](#quick-start)** · **[ARCHITECTURE.md](ARCHITECTURE.md)**
 
 <br>
 
@@ -44,7 +44,7 @@
 - 🧨 **Fan-out bug caught and fixed**: returns are aggregated to sales-line grain *before* the join, which prevents 3,857 phantom rows.
 - 🛡️ **Assertions as guardrails**: row counts can't change across joins, `net_quantity` can't go negative, and dimensions must resolve to exactly 5 regions.
 - 📊 **Seven interactive charts**: filters re-aggregate pre-exported Gold data in pandas, and each chart writes its own interpretation sentence.
-- 💻 **Runs anywhere**: the same notebooks run on Databricks or on a laptop through a small local runner, in about 1.5 minutes.
+- 💻 **Runs anywhere**: the same notebooks run on Databricks or on a laptop through a small local runner, in about 1.5 minutes, on the real data or on a generated sample.
 
 <a id="key-findings"></a>
 
@@ -119,6 +119,48 @@ which leaves **52,935 sales lines (5.4%)** with an *unknown* reorder status. The
 1. **Pre‑position Gifts & Seasonal stock ahead of mid‑December**, using the weekly anomaly model in Chart 7.
 2. **Attack Online apparel returns first** (sizing guidance, product content). That segment returns a quarter of its lines.
 3. **Treat the 24 SKUs without a reorder point as a data ticket**, not as "no action needed".
+
+<a id="data"></a>
+
+## 📦 Data
+
+A synthetic omnichannel retail dataset covering **January 2024 to December 2025**. It has 60 stores in
+5 US regions, three channels (In-Store, Online, Mobile App) and 600 SKUs in 12 categories.
+
+```
+final_project_retail/
+├── transactions/
+│   ├── transactions_2024_Q1.parquet
+│   ├── …                              one file per quarter
+│   └── transactions_2025_Q4.parquet
+├── products.parquet
+├── stores.parquet
+└── returns.parquet
+```
+
+| File | Grain | Columns | Rows |
+|---|---|---|--:|
+| `transactions/*.parquet` (8 files) | one sales line (invoice × SKU) | `InvoiceNo` `StockCode` `Quantity` `InvoiceDate` `UnitPrice` `CustomerID` `StoreID` `Channel` | 987,739 |
+| `products.parquet` | one version of a SKU (`LastUpdated`) | `StockCode` `Description` `Category` `UnitCost` `ListPrice` `ReorderPoint` `StockOnHand` `IsActive` | 624 rows · 600 SKUs |
+| `stores.parquet` | one version of a store (`LastUpdated`) | `StoreID` `StoreName` `City` `State` `Region` `StoreType` `SquareFeet` `OpenDate` | 63 rows · 60 stores |
+| `returns.parquet` | one return event | `ReturnID` `OriginalInvoiceNo` `StockCode` `Quantity` `ReturnDate` `ReturnReason` `ReturnChannel` `RefundAmount` | 73,617 |
+
+**The raw data has deliberate quality problems.** It includes non-positive quantities and prices,
+dates in 1970, 2023 and 2026, and guest checkouts with no `CustomerID`. The dimension tables have stale
+duplicate rows with inconsistent casing and trailing spaces. Some sales use codes that are not in the
+catalog (postage, fees, adjustments), and some SKUs have no `ReorderPoint`. Some lines are returned
+across several events, and some returns point at invoices that don't exist. The
+[Data quality](#data-quality) section counts how each one is handled.
+
+**The raw files are not in this repo.** `.gitignore` blocks `*.parquet`. Everything derived from them
+is committed: the Gold exports the dashboard reads (`app/data/`), and the row counts, query results and
+screenshots in [`results/`](results/). The pipeline runs on any folder with the layout and schema above.
+
+> [!TIP]
+> **No dataset? Generate one.** `python local/make_sample_data.py` writes a ~24K-line sample in under a
+> second, using the exact Parquet schema above. It plants every quality problem listed, in small
+> numbers, so all audit steps and assertions are exercised. Its figures are not the ones in this README.
+> Exports from a sample run go to `local/_sample_exports/`, never to `app/data/`. See [Quick start](#quick-start).
 
 <a id="architecture"></a>
 
@@ -278,7 +320,7 @@ depends on it.
 
 ## 🚀 Quick start
 
-> The raw dataset (8 quarterly transaction files plus `products`, `stores` and `returns` Parquet files) is not committed.
+> The raw dataset is not committed (see [Data](#data)). Use your own copy, or generate a synthetic sample.
 
 <details open>
 <summary><b>💻 Run locally (no Databricks account needed)</b></summary>
@@ -301,6 +343,24 @@ python local/run_pipeline.py --src /path/to/final_project_retail
 ```bash
 streamlit run app/app.py
 ```
+
+**No dataset?** Generate the synthetic sample and run the same pipeline on it:
+
+```bash
+python local/make_sample_data.py
+```
+
+```bash
+python local/run_pipeline.py --src local/_sample_data/final_project_retail
+```
+
+```bash
+RETAIL_APP_DATA=local/_sample_exports streamlit run app/app.py
+```
+
+The sample folder carries a `_SAMPLE_DATA` marker, so the runner writes its exports to
+`local/_sample_exports/` and the committed `app/data/` stays untouched. Without `RETAIL_APP_DATA`,
+the app shows the real results.
 
 `local/run_pipeline.py` provides the Databricks globals (`spark`, `display`). Before running each
 notebook it rewrites it in memory: Volume paths become local paths, `workspace.retail_*` becomes
@@ -357,6 +417,7 @@ The app needs no secrets. Every push to `main` redeploys it. The live instance i
 │   └── requirements.txt
 ├── 💻 local/
 │   ├── run_pipeline.py            run the notebooks on local PySpark + Delta
+│   ├── make_sample_data.py        synthetic sample with the same schema
 │   └── requirements.txt
 ├── 🧾 results/
 │   ├── pipeline/                  pipeline_results.md + row counts, schemas, samples

@@ -32,6 +32,11 @@ workspace.retail_gold     retail_analytics · store_performance · category_tren
 `local/run_pipeline.py` runs the same four files on local PySpark + Delta. It rewrites the Volume paths,
 the `workspace.` catalog prefix and the `%sql` cells in memory.
 
+`local/make_sample_data.py` generates a small synthetic source folder with the same Parquet schema and
+the same kinds of quality problems, so the pipeline can run end to end without the real data. Sample
+folders carry a `_SAMPLE_DATA` marker, and the runner sends their exports to `local/_sample_exports/`
+instead of `app/data/`. The numbers in section 9 apply to the real dataset only.
+
 ## 2. Layer contracts
 
 | Layer  | Contract                                                              | Not allowed                                          |
@@ -229,7 +234,8 @@ each sum to the Gold total of **$31,069,016.81**.
   connection needs a token that must never be committed, and a failed connection would leave the
   dashboard with no charts. Pre-exported CSVs make the app fast, free to host and reliable.
 * Files load once with `@st.cache_data` from `Path(__file__).parent / "data"`. This works locally and on
-  Streamlit Community Cloud, which runs from the repo root.
+  Streamlit Community Cloud, which runs from the repo root. The `RETAIL_APP_DATA` environment variable points the
+  app at another export folder, for example a sample run.
 * **Filter → mask → `groupby` → Plotly.** Every interpretation sentence is an f-string over the same
   filtered frame, so it stays correct for any filter combination.
 * **Filter scope** follows the export grain:
