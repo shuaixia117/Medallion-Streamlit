@@ -1,0 +1,34 @@
+# Raw source data is distributed separately: never commit Parquet files or the zip
+*.parquet
+*.zip
+final_project_retail/
+
+# Secrets and credentials
+.env
+.env.*
+.streamlit/secrets.toml
+.databrickscfg
+*.pem
+.databricks/
+
+# Local Spark runtime artifacts (local/run_pipeline.py)
+local/_warehouse/
+local/_metastore/
+metastore_db/
+derby.log
+spark-warehouse/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Notebooks, IDEs, OS files
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# NOTE: app/data/*.csv must stay tracked; the app reads them. Do not ignore *.csv.
